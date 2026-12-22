@@ -776,5 +776,71 @@
 })();
 </script>
 <script>{const i=new Image();i.src=document.getElementById("appIcon").href;i.alt="";i.width=i.height=52;i.style.cssText="border-radius:14px;margin-right:auto";const h=document.querySelector(".top");h.style.justifyContent="flex-end";const t=h.children[1];t.style.marginRight="auto";i.style.marginRight="0";h.prepend(i)}</script>
+<!-- FX: hiệu ứng chuột + quy tắc UI-UX-PRO-MAX -->
+<style>
+  #cur,#ring{position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:40;opacity:0}
+  #cur{width:8px;height:8px;margin:-4px;background:#ffd98a}
+  #ring{width:38px;height:38px;margin:-19px;border:2px solid #e6c888;transition:width .18s,height .18s,margin .18s,background-color .18s}
+  #ring.hot{width:60px;height:60px;margin:-30px;background:#e6c88826}
+  body{background-image:radial-gradient(420px at var(--mx,50%) var(--my,0px),#4a6cb844,transparent 70%);background-attachment:fixed}
+  .spark{position:fixed;width:7px;height:7px;margin:-3px;border-radius:50%;background:#ffd98a;pointer-events:none;z-index:40}
+  button{transition:transform .15s ease-out,translate .2s ease-out,filter .2s}
+  #runBtn:disabled::after{content:"";display:inline-block;width:12px;height:12px;margin-left:8px;border:2px solid;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-1px}
+  @keyframes spin{to{rotate:1turn}}
+  .log div{animation:in .25s ease-out}
+  @keyframes in{from{opacity:0;translate:0 6px}}
+  .promptLabel{align-self:center;padding-left:8px;font-weight:600;font-size:14px;color:#e6c888;white-space:nowrap}
+  #tabs svg{display:block;margin:0 auto 2px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  @media(max-width:520px){.controls{flex-wrap:wrap}.promptLabel{width:100%}}
+</style>
+<div id="cur" aria-hidden="true"></div><div id="ring" aria-hidden="true"></div>
+<script>
+(() => {
+  const q = s => document.querySelector(s);
+  // Nhãn luôn hiển thị cho ô nhập, không chỉ dựa vào placeholder
+  const label = Object.assign(document.createElement("label"), { htmlFor: "prompt", className: "promptLabel", textContent: "Yêu cầu" });
+  q(".controls").prepend(label);
+  q("#log").setAttribute("aria-live", "polite");
+  // Icon SVG cho thanh tab
+  const paths = ["M22 2 11 13M22 2l-7 20-4-9-9-4z", "M3 21h18M5 21V4h14v17M9 8h2M13 8h2M9 12h2M13 12h2", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 7M22 21a7 7 0 0 0-4-6", "M6 2h9l5 5v15H6zM9 13h7M9 17h7"];
+  document.querySelectorAll("#tabs button").forEach((b, i) => b.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[i]}"/></svg>`));
+
+  if (!matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cur = q("#cur"), ring = q("#ring");
+  let x = 0, y = 0, rx = 0, ry = 0, magnet = null;
+  addEventListener("pointermove", e => {
+    x = e.clientX; y = e.clientY;
+    cur.style.opacity = ring.style.opacity = 1;
+    document.body.style.setProperty("--mx", x + "px");
+    document.body.style.setProperty("--my", y + "px");
+    const hit = e.target.closest("button,select,input,summary,label");
+    ring.classList.toggle("hot", !!hit);
+    // Nút bị hút nhẹ theo con trỏ
+    const b = hit?.tagName === "BUTTON" && !hit.closest("#tabs") ? hit : null;
+    if (magnet && magnet !== b) magnet.style.translate = "";
+    magnet = b;
+    if (b) {
+      const r = b.getBoundingClientRect();
+      b.style.translate = `${(x - r.left - r.width / 2) * 0.12}px ${(y - r.top - r.height / 2) * 0.2}px`;
+    }
+  });
+  document.documentElement.addEventListener("pointerleave", () => cur.style.opacity = ring.style.opacity = 0);
+  addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    for (let i = 0; i < 8; i++) {
+      const p = document.createElement("i"), a = i * Math.PI / 4;
+      p.className = "spark"; p.style.left = e.clientX + "px"; p.style.top = e.clientY + "px";
+      document.body.append(p);
+      p.animate([{ opacity: 1 }, { opacity: 0, transform: `translate(${Math.cos(a) * 34}px,${Math.sin(a) * 34}px) scale(.2)` }], { duration: 450, easing: "ease-out" }).onfinish = () => p.remove();
+    }
+  }, true);
+  (function follow() {
+    rx += (x - rx) * 0.18; ry += (y - ry) * 0.18;
+    cur.style.transform = `translate(${x}px,${y}px)`;
+    ring.style.transform = `translate(${rx}px,${ry}px)`;
+    requestAnimationFrame(follow);
+  })();
+})();
+</script>
 </body>
 </html>
